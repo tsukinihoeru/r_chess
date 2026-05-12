@@ -1,4 +1,5 @@
 use super::Side;
+use crate::move_gen::BoardState;
 
 pub struct Black{}
 
@@ -41,5 +42,17 @@ impl Side for Black{
     fn undo_two_up(square : u16) -> u16 {
         square + 16
     }
+    #[inline]
+    fn go_one_up(square : u16) -> u16 {
+        square - 8
+    }
     const PROMO_RANK_MASK : u64 = 0x00000000000000ff;
+    const KS_CASTLING_FLAG : u32 = BoardState::BKS_CASTLING_RIGHTS;
+    const QS_CASTLING_FLAG : u32 = BoardState::BQS_CASTLING_RIGHTS;
+    const KS_CASTLING_OCCUPANCY_MASK : u64 = 0x6000000000000000;
+    const QS_CASTLING_OCCUPANCY_MASK : u64 = 0xe00000000000000;
+    const KS_CASTLE_MOVE : u16 = 62434;
+    const QS_CASTLE_MOVE : u16 = 62371;
+    const KS_CASTLE_PASS_SQUARES : [u16; 2] = [60, 61];
+    const QS_CASTLE_PASS_SQUARES : [u16; 2] = [60, 59];
 }

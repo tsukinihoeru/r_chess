@@ -12,7 +12,7 @@ const SQ_TO_STR : [&'static str; 64] = [
 ];
 
 impl BoardState{
-
+    #[allow(dead_code)]
     pub fn perft(&mut self, depth : i32) -> u64{
         if depth == 0 {
             return 1;
@@ -22,9 +22,11 @@ impl BoardState{
         let num_moves = self.gen_moves(&mut move_list);
         for i in 0..num_moves {
             self.make_move(move_list[i]);
-           // BoardState::print_move(move_list[i]);
-            //self.print_board();
-            nodes += self.perft(depth - 1);
+            if !self.check_invalid() {
+                //BoardState::print_move(move_list[i]);
+                //self.print_board();
+                nodes += self.perft(depth - 1);
+            }
             self.unmake_move(move_list[i]);
         }
         nodes
@@ -60,11 +62,18 @@ impl BoardState{
         0x100000000000000, 0x200000000000000, 0x400000000000000, 0x800000000000000,
         0x1000000000000000, 0x2000000000000000, 0x4000000000000000, 0x8000000000000000
     ];
+
+    pub const WKS_CASTLING_RIGHTS : u32 = 0b10000000;
+    pub const WQS_CASTLING_RIGHTS : u32 = 0b1000000;
+    pub const BKS_CASTLING_RIGHTS : u32 = 0b100000; 
+    pub const BQS_CASTLING_RIGHTS : u32 = 0b10000;
+
     pub fn parse_fen(&mut self, fen: String){
         self.clear_board();
+        let parts: Vec<&str> = fen.split_whitespace().collect();
         let mut rank : Square = 7;
         let mut file : Square = 0;
-        for ch in fen.chars(){
+        for ch in parts[0].chars(){
             match ch {
                 '/' => {
                     rank -= 1;
@@ -123,8 +132,28 @@ impl BoardState{
                 _ => {}
             }
         }
+        match parts[1].chars().next().unwrap() {
+            'w' => self.side_to_move = false,
+            'b' => self.side_to_move = true,
+            _ => {}
+        }
+        let mut castling_rights = 0u32;
+        for ch in parts[2].chars(){
+            match ch {
+                'K' => castling_rights |= BoardState::WKS_CASTLING_RIGHTS,
+                'Q' => castling_rights |= BoardState::WQS_CASTLING_RIGHTS,
+                'k' => castling_rights |= BoardState::BKS_CASTLING_RIGHTS,
+                'q' => castling_rights |= BoardState::BQS_CASTLING_RIGHTS,
+                _ => {}
+            }
+        }
+        self.history[self.ply] = castling_rights;
     }
-    
+    #[allow(dead_code)]
+    pub fn get_zobrist_hash(&self) -> u64{
+        self.zobrist_hash
+    }
+    #[allow(dead_code)]
     fn print_u64(board : u64){
         for rank in (0u64..8).rev() {
             for file in 0..8 {
@@ -137,6 +166,7 @@ impl BoardState{
         }
     }
 
+    #[allow(dead_code)]
     fn get_piece_ascii(piece : Piece) -> String{
         match piece {
             4 => "♙".to_string(),
@@ -155,6 +185,7 @@ impl BoardState{
         }
     }
 
+    #[allow(dead_code)]
     pub fn print_board(&self){
         /* 
         for board in self.bitboards {
@@ -165,7 +196,7 @@ impl BoardState{
             for _j in 0..8{
                 print!("{} ", BoardState::get_piece_ascii(self.mailbox[(7 - _i) * 8 + _j]));
             }println!();
-        }println!();
+        }println!("Eval: {}", self.eval);
     }
     pub fn print_move(mov : u16){
         let source = mov >> 10;
@@ -173,5 +204,18 @@ impl BoardState{
         let flag = mov & 0b1111;
         print!("{}{}{}\n", SQ_TO_STR[source as usize], SQ_TO_STR[dest as usize], flag);
     }
+
+    #[allow(dead_code)]
+    pub fn is_checkmate(&mut self) -> bool{
+        let mut move_list : [u16; 200] = [0; 200];
+        let num_moves = self.gen_moves(&mut move_list);
+        for i in 0..num_moves{
+            self.make_move(move_list[i]);
+            if !self.check_invalid(){
+                self.unmake_move(move_list[i]);
+                return false;
+            }self.unmake_move(move_list[i]);
+        }return true;
+}
     
 }
