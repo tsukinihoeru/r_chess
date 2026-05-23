@@ -18,6 +18,8 @@ fn test_perft_simple(){
 }
 
 fn main() {
-    tests::test_position("5bk1/2p2p2/pp5p/3B1N2/P5pP/1Pq2p2/3Q1P1R/4K3 b - - 0 1".to_string(), 7);
+    //tests::play_game("7K/8/k1P5/7p/8/8/8/8 w - -".to_string(), 20);
+    //tests::test_position("8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - -".to_string(), 25);
     //tests::test_perft();
+    tests::test_against_human(true, "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1".to_string(), 10);
 }

@@ -100,9 +100,9 @@ pub const PST: [[i32; 64]; 16] = {
         let mut sq = 0;
         while sq < 64 {
             // White: Normal score
-            tables[p_idx][sq] = val + raw[sq];
+            tables[p_idx][sq] = val + raw[sq ^ 56];
             // Black: Flipped index (^56) and negated score
-            tables[p_idx + 1][sq] = -(val + raw[sq ^ 56]);
+            tables[p_idx + 1][sq] = -(val + raw[sq]);
             sq += 1;
         }
         i += 1;
@@ -144,7 +144,6 @@ impl BoardState{
             let full_piece = (piece << 1) as u8 + self.side_to_move as u8;
             self.add_piece(full_piece, dest as usize);
         }
-        
 
         self.side_to_move = !self.side_to_move;
         self.ply += 1;
@@ -185,6 +184,26 @@ impl BoardState{
         self.side_to_move = !self.side_to_move;
         self.ply -= 1;
         self.zobrist_hash ^= Z_HASH.castling_hash[((self.history[self.ply] & CASTLE_MASK) >> 4) as usize];
+        self.zobrist_hash ^= Z_HASH.en_passant_hash[((self.history[self.ply] & EP_MASK) >> 8) as usize];
+        self.zobrist_hash ^= Z_HASH.color_hash;
+    }
+
+    pub fn make_null_move(&mut self){
+        let cur_hist = self.history[self.ply];
+        self.zobrist_hash ^= Z_HASH.en_passant_hash[((cur_hist & EP_MASK) >> 8) as usize];
+
+        let new_history = cur_hist & CASTLE_MASK;
+        self.side_to_move = !self.side_to_move;
+        self.ply += 1;
+        self.history[self.ply] = new_history;
+        self.zobrist_hash ^= Z_HASH.en_passant_hash[0];
+        self.zobrist_hash ^= Z_HASH.color_hash;
+    }
+
+    pub fn unmake_null_move(&mut self){
+        self.zobrist_hash ^= Z_HASH.en_passant_hash[0];
+        self.side_to_move = !self.side_to_move;
+        self.ply -= 1;
         self.zobrist_hash ^= Z_HASH.en_passant_hash[((self.history[self.ply] & EP_MASK) >> 8) as usize];
         self.zobrist_hash ^= Z_HASH.color_hash;
     }
